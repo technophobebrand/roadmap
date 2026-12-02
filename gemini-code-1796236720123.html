@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Roadmap Planning App</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #e5e7eb;
+      border-radius: 6px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #9ca3af;
+      border-radius: 6px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #6b7280;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col bg-[#f4f6f9] dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased select-none transition-colors">
+
+  <!-- TOP BAR / HEADER -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-3 flex flex-wrap justify-between items-center gap-4 shrink-0 shadow-sm z-20">
+    <div class="flex items-center gap-3">
+      <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-sm">
+        <i class="fa-solid fa-map text-xl"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-xl text-slate-900 dark:text-white leading-tight">Roadmap Planning</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Strategisch overzicht &amp; kwartaalplanning</p>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <!-- Time Range Nav -->
+      <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-1 border border-slate-200 dark:border-slate-700 mr-2">
+        <button id="btnPrevQ" class="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 rounded transition text-sm font-medium" title="Vorige kwartalen">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <button id="btnResetDate" class="px-3 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition">
+          Vandaag
+        </button>
+        <button id="btnNextQ" class="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 rounded transition text-sm font-medium" title="Volgende kwartalen">
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <!-- Add Buttons -->
+      <button id="btnAddProject" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+        <i class="fa-solid fa-plus"></i> Project
+      </button>
+      <button id="btnAddMilestone" class="bg-purple-600 hover:bg-purple-700 text-white font-medium text-xs px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+        <i class="fa-solid fa-flag"></i> Mijlpaal
+      </button>
+
+      <div class="h-6 w-[1px] bg-slate-200 dark:bg-slate-700 mx-1"></div>
+
+      <!-- Export PNG -->
+      <button id="btnExportPNG" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5" title="Exporteer als PNG">
+        <i class="fa-solid fa-file-image"></i> Exporteer PNG
+      </button>
+
+      <!-- Settings Menu Button -->
+      <button id="btnOpenSettings" class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs px-3.5 py-2 rounded-lg transition border border-slate-300 dark:border-slate-700 flex items-center gap-1.5" title="Instellingen">
+        <i class="fa-solid fa-gear"></i> Instellingen
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN ROADMAP CONTAINER -->
+  <main class="flex-1 overflow-hidden p-4 md:p-6 flex flex-col">
+    <div id="roadmapCaptureArea" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 flex-1 flex flex-col overflow-hidden relative">
+
+      <!-- HOVER TOOLTIP -->
+      <div id="hoverTooltip" class="fixed z-50 pointer-events-none hidden bg-slate-900 dark:bg-slate-800 text-white px-3 py-2 rounded-lg shadow-xl border border-slate-700 dark:border-slate-600 max-w-xs">
+        <div id="hoverTooltipTitle" class="font-bold text-xs uppercase tracking-wider leading-snug"></div>
+        <div id="hoverTooltipDates" class="text-[11px] text-slate-300 mt-0.5 leading-snug"></div>
+      </div>
+
+      <!-- ROADMAP HEADER ROW (TIMELINE & QUARTERS) -->
+      <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/90 shrink-0 z-10">
+        <div class="w-48 md:w-56 shrink-0 p-4 font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider text-xs border-r border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <span>Buckets / Categorieën</span>
+          <i class="fa-solid fa-layer-group text-slate-400"></i>
+        </div>
+
+        <div id="timelineHeaderScroll" class="flex-1 overflow-hidden">
+          <div id="quartersHeaderContainer" class="flex relative min-w-full h-12"></div>
+        </div>
+      </div>
+
+      <!-- ROADMAP BODY (BUCKETS + GRID) -->
+      <div id="roadmapBody" class="flex-1 flex overflow-x-auto overflow-y-auto custom-scrollbar relative">
+
+        <!-- SIDEBAR (BUCKETS LABELS) -->
+        <div id="sidebarBucketsContainer" class="w-48 md:w-56 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/60 flex flex-col z-10 sticky left-0 shadow-[4px_0_10px_-3px_rgba(0,0,0,0.05)]">
+          <!-- Milestones Bucket Header -->
+          <div id="bucketHeader-milestones" class="min-h-[70px] p-3 flex items-center border-b border-slate-200 dark:border-slate-800 bg-indigo-600 text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all">
+            <div class="flex items-center gap-2 truncate">
+              <i class="fa-solid fa-flag text-base shrink-0"></i>
+              <span class="truncate">MILESTONES</span>
+            </div>
+          </div>
+          <!-- Dynamic bucket headers injected here -->
+        </div>
+
+        <!-- TIMELINE GRID CONTENT AREA -->
+        <div id="timelineGridContent" class="flex-1 relative min-h-full min-w-[800px]">
+          <div id="gridBackground" class="absolute inset-0 flex pointer-events-none"></div>
+
+          <!-- Today Vertical Line Indicator -->
+          <div id="todayIndicator" class="absolute top-0 bottom-0 z-20 pointer-events-none flex flex-col items-center" style="left: -100px;">
+            <div class="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap -mt-1">Vandaag</div>
+            <div class="w-[2px] h-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
+          </div>
+
+          <!-- SWIMLANES -->
+          <div id="lane-milestones" class="min-h-[70px] border-b border-slate-200 dark:border-slate-800 relative bg-slate-50/30 dark:bg-slate-900/20"></div>
+          <div id="dynamicLanesContainer"></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL FOR PROJECT ADD / EDIT -->
+  <div id="projectModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+        <h3 id="projectModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Project Toevoegen</h3>
+        <button id="btnCloseProjectModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="projectForm" class="p-6 space-y-4">
+        <input type="hidden" id="projectId">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Titel van het project</label>
+          <input type="text" id="projectTitle" required placeholder="bijv. API Herstructurering" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Bucket / Categorie</label>
+          <select id="projectBucket" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Begindatum</label>
+            <input type="date" id="projectStartDate" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Einddatum</label>
+            <input type="date" id="projectEndDate" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kleur / Accent</label>
+          <div class="flex items-center gap-3">
+            <input type="color" id="projectColor" value="#3b82f6" class="h-9 w-14 rounded cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent p-0.5">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Kies een aangepaste kleur voor de balk</span>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+          <button type="button" id="btnDeleteProject" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition hidden">
+            <i class="fa-solid fa-trash-can mr-1"></i> Verwijderen
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="btnCancelProject" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">Annuleren</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition shadow-sm">Opslaan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FOR MILESTONE ADD / EDIT -->
+  <div id="milestoneModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-800 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
+        <h3 id="milestoneModalTitle" class="font-bold text-slate-800 dark:text-white text-base">Mijlpaal Toevoegen</h3>
+        <button id="btnCloseMilestoneModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="milestoneForm" class="p-6 space-y-4">
+        <input type="hidden" id="milestoneId">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Titel van de mijlpaal</label>
+          <input type="text" id="milestoneTitle" required placeholder="bijv. Alpha Release v1.0" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Datum</label>
+          <input type="date" id="milestoneDate" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Symbool / Icoon</label>
+          <select id="milestoneIcon" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:outline-none">
+            <option value="fa-diamond">◆ Ruit (Diamond)</option>
+            <option value="fa-flag">🚩 Vlag (Flag)</option>
+            <option value="fa-star">★ Ster (Star)</option>
+            <option value="fa-trophy">🏆 Trofee (Trophy)</option>
+            <option value="fa-location-dot">📍 Marker (Pin)</option>
+          </select>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
+          <button type="button" id="btnDeleteMilestone" class="px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition hidden">
+            <i class="fa-solid fa-trash-can mr-1"></i> Verwijderen
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" id="btnCancelMilestone" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition">Annuleren</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition shadow-sm">Opslaan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-gear text-blue-600 dark:text-blue-400 text-lg"></i>
+          <h3 class="font-bold text-slate-800 dark:text-white text-base">Instellingen</h3>
+        </div>
+        <button id="btnCloseSettingsModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900 px-6 gap-2 shrink-0 overflow-x-auto">
+        <button data-settings-tab="general" class="settings-tab py-3 px-3 text-xs font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 whitespace-nowrap">
+          <i class="fa-solid fa-sliders mr-1.5"></i> Thema &amp; Backup
+        </button>
+        <button data-settings-tab="buckets" class="settings-tab py-3 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">
+          <i class="fa-solid fa-layer-group mr-1.5"></i> Buckets
+        </button>
+        <button data-settings-tab="readme" class="settings-tab py-3 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">
+          <i class="fa-solid fa-book-open mr-1.5"></i> README
+        </button>
+        <button data-settings-tab="license" class="settings-tab py-3 px-3 text-xs font-semibold border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap">
+          <i class="fa-solid fa-file-contract mr-1.5"></i> Commerciële Licentie
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 overflow-y-auto custom-scrollbar flex-1 space-y-6">
+
+        <!-- TAB 1: GENERAL (THEME + BACKUP/RESTORE) -->
+        <div id="settingsTab-general" class="settings-panel space-y-6">
+          <!-- Theme -->
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800 dark:text-white">Weergavethema (Light / Dark)</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Schakel tussen lichte en donkere weergave voor de applicatie en PNG-export.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+              <button id="btnThemeLight" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-sun text-amber-500"></i> Light
+              </button>
+              <button id="btnThemeDark" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-moon text-indigo-400"></i> Dark
+              </button>
+            </div>
+          </div>
+
+          <!-- Backup & Restore -->
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800 dark:text-white">Backup &amp; Herstel</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Exporteer al je buckets, projecten en mijlpalen als JSON-bestand of herstel een eerdere backup.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="btnExportJSON" type="button" class="bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs px-4 py-2 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-download"></i> Backup Exporteren (JSON)
+              </button>
+              <label class="bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs px-4 py-2 rounded-lg transition flex items-center gap-1.5 border border-slate-300 dark:border-slate-700 cursor-pointer">
+                <i class="fa-solid fa-upload"></i> Backup Herstellen (JSON)
+                <input type="file" id="fileImportJSON" class="hidden" accept=".json">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BUCKETS -->
+        <div id="settingsTab-buckets" class="settings-panel hidden space-y-5">
+          <form id="bucketForm" class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-4">
+            <input type="hidden" id="bucketEditId">
+            <div class="flex items-center justify-between">
+              <h4 id="bucketFormTitle" class="text-sm font-bold text-slate-800 dark:text-white">Nieuwe bucket toevoegen</h4>
+              <button type="button" id="btnCancelBucketEdit" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hidden">Bewerken annuleren</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Titel</label>
+                <input type="text" id="bucketNameInput" required placeholder="bijv. Platform" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Symbool / Icoon</label>
+                <select id="bucketIconInput" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                  <option value="fa-wrench">🔧 Sleutel (Wrench)</option>
+                  <option value="fa-diagram-project">📊 Projecten (Diagram)</option>
+                  <option value="fa-rocket">🚀 Raket (Rocket)</option>
+                  <option value="fa-microchip">💾 Chip (Microchip)</option>
+                  <option value="fa-layer-group">📚 Lagen (Layers)</option>
+                  <option value="fa-shield-halved">🛡️ Beveiliging (Shield)</option>
+                  <option value="fa-code">💻 Code</option>
+                  <option value="fa-users">👥 Teams (Users)</option>
+                  <option value="fa-bullhorn">📣 Marketing (Bullhorn)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kleur</label>
+                <div class="flex items-center gap-2 h-[38px]">
+                  <input type="color" id="bucketColorInput" value="#0d9488" class="h-9 w-14 rounded cursor-pointer border border-slate-300 dark:border-slate-700 bg-transparent p-0.5">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Bucketkleur</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" id="btnSaveBucket" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-4 py-2 rounded-lg transition shadow-sm">
+                Bucket Opslaan
+              </button>
+            </div>
+          </form>
+
+          <div id="bucketListContainer" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TAB 3: README -->
+        <div id="settingsTab-readme" class="settings-panel hidden space-y-4 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+            <h4 class="text-base font-bold text-slate-900 dark:text-white">Roadmap Planning App — README</h4>
+            <p>Een lichte, browsergebaseerde roadmap- en kwartaalplanningstool voor strategisch overzicht over meerdere kwartalen, buckets, projecten en mijlpalen.</p>
+            <h5 class="font-bold text-slate-800 dark:text-white pt-1">Belangrijkste functies</h5>
+            <ul class="list-disc pl-5 space-y-1 text-xs">
+              <li><strong>Kwartaalnavigatie:</strong> blader eenvoudig door voorgaande en volgende kwartalen of spring direct terug naar <strong>Vandaag</strong>.</li>
+              <li><strong>Projecten &amp; Mijlpalen:</strong> voeg projecten en mijlpalen toe, bewerk ze door erop te klikken en bekijk bij hover de volledige titel en datumperiode.</li>
+              <li><strong>Configureerbare Buckets:</strong> beheer categorieën via <em>Instellingen → Buckets</em> (titel, symbool, kleur, toevoegen en verwijderen).</li>
+              <li><strong>Light / Dark Theme:</strong> wissel van thema via <em>Instellingen → Thema &amp; Backup</em>.</li>
+              <li><strong>Backup &amp; PNG-export:</strong> maak JSON-backups, herstel eerdere backups en exporteer het overzicht als scherpe PNG.</li>
+            </ul>
+            <h5 class="font-bold text-slate-800 dark:text-white pt-1">Gegevensopslag</h5>
+            <p class="text-xs">Alle wijzigingen worden lokaal in je browser opgeslagen via <code>localStorage</code>. Gebruik regelmatig de JSON-backup voor archivering of overdracht.</p>
+          </div>
+        </div>
+
+        <!-- TAB 4: COMMERCIAL LICENSE -->
+        <div id="settingsTab-license" class="settings-panel hidden space-y-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+          <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+            <h4 class="text-base font-bold text-slate-900 dark:text-white">Commerciële Licentie (Commercial License)</h4>
+            <p><strong>Copyright &copy; 2026 [Jouw Bedrijfsnaam / Naam]. Alle rechten voorbehouden.</strong></p>
+            <p>Deze licentie verleent de licentiehouder een niet-exclusief, niet-overdraagbaar recht om deze software te gebruiken voor interne en commerciële bedrijfsdoeleinden binnen de overeengekomen organisatie of opdracht.</p>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>Toegestaan:</strong> intern en commercieel gebruik, aanpassen van de broncode voor eigen gebruik en het genereren van roadmaps en exports voor eigen bedrijfsvoering of klanten.</li>
+              <li><strong>Niet toegestaan:</strong> het doorverkopen, herdistribueren, sublicentiëren of aanbieden van de software als zelfstandig concurrerend product zonder schriftelijke toestemming van de rechthebbende.</li>
+              <li><strong>Aansprakelijkheid:</strong> de software wordt geleverd <em>"as is"</em> (zoals deze is), zonder enige expliciete of impliciete garantie ten aanzien van geschiktheid voor een bepaald doel of ononderbroken werking.</li>
+            </ul>
+            <p class="text-slate-500 dark:text-slate-400 pt-1"><em>Tip: vervang <code>[Jouw Bedrijfsnaam / Naam]</code> en de specifieke licentievoorwaarden door je eigen bedrijfsgegevens en juridische tekst.</em></p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC SCRIPT -->
+  <script>
+    const DEFAULT_BUCKETS = [
+      { id: 'maintenance', name: 'Maintenance', icon: 'fa-wrench', color: '#0d9488' },
+      { id: 'projects', name: 'Projects', icon: 'fa-diagram-project', color: '#059669' },
+      { id: 'product_dev', name: 'Product Development', icon: 'fa-rocket', color: '#d97706' },
+      { id: 'tech_strategy', name: 'Tech Strategy', icon: 'fa-microchip', color: '#e11d48' }
+    ];
+
+    let buckets = [];
+    let projects = [];
+    let milestones = [];
+    let themeMode = 'light'; // 'light' | 'dark'
+    let currentStartQuarter = getQuarterObject(new Date());
+
+    window.onload = function () {
+      loadDataFromStorage();
+      applyTheme(themeMode, false);
+      setupEventListeners();
+      render();
+    };
+
+    function getQuarterObject(date) {
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      const q = Math.floor(month / 3) + 1;
+      return { year, quarter: q };
+    }
+
+    function loadDataFromStorage() {
+      const savedBuckets = localStorage.getItem('roadmap_buckets');
+      const savedProjects = localStorage.getItem('roadmap_projects');
+      const savedMilestones = localStorage.getItem('roadmap_milestones');
+      const savedTheme = localStorage.getItem('roadmap_theme');
+
+      if (savedBuckets) {
+        try {
+          const parsedBuckets = JSON.parse(savedBuckets);
+          buckets = Array.isArray(parsedBuckets) && parsedBuckets.length > 0
+            ? parsedBuckets
+            : DEFAULT_BUCKETS.map(b => ({ ...b }));
+        } catch {
+          buckets = DEFAULT_BUCKETS.map(b => ({ ...b }));
+        }
+      } else {
+        buckets = DEFAULT_BUCKETS.map(b => ({ ...b }));
+      }
+
+      if (savedProjects && savedMilestones) {
+        projects = JSON.parse(savedProjects);
+        milestones = JSON.parse(savedMilestones);
+      } else {
+        projects = [];
+        milestones = [];
+      }
+
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        themeMode = savedTheme;
+      }
+
+      saveDataToStorage();
+    }
+
+    function saveDataToStorage() {
+      localStorage.setItem('roadmap_buckets', JSON.stringify(buckets));
+      localStorage.setItem('roadmap_projects', JSON.stringify(projects));
+      localStorage.setItem('roadmap_milestones', JSON.stringify(milestones));
+      localStorage.setItem('roadmap_theme', themeMode);
+    }
+
+    // --- THEME ---
+    function applyTheme(mode, shouldRender = true) {
+      themeMode = mode === 'dark' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', themeMode === 'dark');
+      updateThemeButtons();
+      saveDataToStorage();
+      if (shouldRender) render();
+    }
+
+    function updateThemeButtons() {
+      const lightBtn = document.getElementById('btnThemeLight');
+      const darkBtn = document.getElementById('btnThemeDark');
+      if (!lightBtn || !darkBtn) return;
+
+      const activeClasses = ['bg-blue-600', 'text-white'];
+      const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800'];
+
+      if (themeMode === 'dark') {
+        darkBtn.classList.add(...activeClasses);
+        darkBtn.classList.remove(...inactiveClasses);
+        lightBtn.classList.remove(...activeClasses);
+        lightBtn.classList.add(...inactiveClasses);
+      } else {
+        lightBtn.classList.add(...activeClasses);
+        lightBtn.classList.remove(...inactiveClasses);
+        darkBtn.classList.remove(...activeClasses);
+        darkBtn.classList.add(...inactiveClasses);
+      }
+    }
+
+    // --- TIMELINE CALCULATIONS ---
+    function getVisibleQuarters() {
+      const quarters = [];
+      let { year, quarter } = currentStartQuarter;
+
+      for (let i = 0; i < 4; i++) {
+        quarters.push({ year, quarter });
+        quarter++;
+        if (quarter > 4) {
+          quarter = 1;
+          year++;
+        }
+      }
+      return quarters;
+    }
+
+    function getTimelineDateRange() {
+      const quarters = getVisibleQuarters();
+      const firstQ = quarters[0];
+      const lastQ = quarters[quarters.length - 1];
+
+      const startDate = new Date(firstQ.year, (firstQ.quarter - 1) * 3, 1);
+      const endDate = new Date(lastQ.year, lastQ.quarter * 3, 0);
+
+      return { startDate, endDate, quarters };
+    }
+
+    // --- RENDER ENGINE ---
+    function render() {
+      const { startDate, endDate, quarters } = getTimelineDateRange();
+      const totalDays = Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+
+      renderBucketStructure();
+      populateProjectBucketSelect();
+      renderHeaderTimeline(quarters);
+      renderGridBackground();
+      renderTodayIndicator(startDate, totalDays);
+      renderMilestones(startDate);
+      renderBuckets(startDate);
+    }
+
+    function renderBucketStructure() {
+      const sidebar = document.getElementById('sidebarBucketsContainer');
+      const lanesContainer = document.getElementById('dynamicLanesContainer');
+
+      // Remove previous dynamic headers (keep milestone header)
+      sidebar.querySelectorAll('[data-dynamic-bucket-header="true"]').forEach(el => el.remove());
+      lanesContainer.innerHTML = '';
+
+      buckets.forEach(bucket => {
+        const header = document.createElement('div');
+        header.id = `bucketHeader-${bucket.id}`;
+        header.dataset.dynamicBucketHeader = 'true';
+        header.className = 'min-h-[90px] p-3 flex items-center border-b border-slate-200 dark:border-slate-800 text-white font-bold text-xs md:text-sm uppercase tracking-wider transition-all';
+        header.style.backgroundColor = bucket.color || '#0d9488';
+        header.innerHTML = `
+          <div class="flex items-center gap-2 truncate">
+            <i class="fa-solid ${bucket.icon || 'fa-layer-group'} text-base shrink-0"></i>
+            <span class="truncate">${escapeHtml(bucket.name)}</span>
+          </div>
+        `;
+        sidebar.appendChild(header);
+
+        const lane = document.createElement('div');
+        lane.id = `lane-${bucket.id}`;
+        lane.className = 'min-h-[90px] border-b border-slate-200 dark:border-slate-800 relative';
+        lanesContainer.appendChild(lane);
+      });
+    }
+
+    function populateProjectBucketSelect() {
+      const select = document.getElementById('projectBucket');
+      if (!select) return;
+      const currentValue = select.value;
+
+      select.innerHTML = '';
+      buckets.forEach(bucket => {
+        const opt = document.createElement('option');
+        opt.value = bucket.id;
+        opt.textContent = bucket.name;
+        select.appendChild(opt);
+      });
+
+      if (buckets.some(b => b.id === currentValue)) {
+        select.value = currentValue;
+      } else if (buckets.length > 0) {
+        select.value = buckets[0].id;
+      }
+    }
+
+    function renderHeaderTimeline(quarters) {
+      const container = document.getElementById('quartersHeaderContainer');
+      container.innerHTML = '';
+
+      quarters.forEach(q => {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'flex-1 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-center items-center bg-slate-100/70 dark:bg-slate-800/60 font-bold text-slate-700 dark:text-slate-200 text-xs md:text-sm';
+        qDiv.innerHTML = `
+          <span>Q${q.quarter} ${q.year}</span>
+          <div class="flex w-full text-[10px] text-slate-400 dark:text-slate-500 font-normal border-t border-slate-200 dark:border-slate-700 mt-1 pt-0.5 justify-around">
+            <span>Maand 1</span>
+            <span>Maand 2</span>
+            <span>Maand 3</span>
+          </div>
+        `;
+        container.appendChild(qDiv);
+      });
+    }
+
+    function renderGridBackground() {
+      const bg = document.getElementById('gridBackground');
+      bg.innerHTML = '';
+
+      for (let i = 0; i < 12; i++) {
+        const col = document.createElement('div');
+        col.className = `flex-1 border-r ${i % 3 === 2 ? 'border-slate-300 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800/70'}`;
+        bg.appendChild(col);
+      }
+    }
+
+    function renderTodayIndicator(startDate, totalDays) {
+      const today = new Date();
+      const todayIndicator = document.getElementById('todayIndicator');
+
+      if (today < startDate || today > getTimelineDateRange().endDate) {
+        todayIndicator.style.display = 'none';
+        return;
+      }
+
+      todayIndicator.style.display = 'flex';
+      const daysFromStart = (today - startDate) / (1000 * 60 * 60 * 24);
+      const percentage = (daysFromStart / totalDays) * 100;
+      todayIndicator.style.left = `${percentage}%`;
+    }
+
+    function renderBuckets(startDate) {
+      const viewStartMs = startDate.getTime();
+      const viewEndMs = getTimelineDateRange().endDate.getTime() + (24 * 60 * 60 * 1000) - 1;
+      const totalDurationMs = viewEndMs - viewStartMs;
+
+      buckets.forEach(bucket => {
+        const lane = document.getElementById(`lane-${bucket.id}`);
+        if (!lane) return;
+        lane.innerHTML = '';
+
+        const bucketProjects = projects.filter(p => {
+          if (p.bucket !== bucket.id) return false;
+          const pStart = new Date(p.startDate).getTime();
+          const pEnd = new Date(p.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+          return pEnd >= viewStartMs && pStart <= viewEndMs;
+        });
+
+        bucketProjects.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+
+        const tracks = [];
+        bucketProjects.forEach(project => {
+          const pStart = new Date(project.startDate).getTime();
+          const pEnd = new Date(project.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+
+          let trackIndex = -1;
+          for (let i = 0; i < tracks.length; i++) {
+            if (tracks[i] < pStart) {
+              trackIndex = i;
+              break;
+            }
+          }
+
+          if (trackIndex === -1) {
+            tracks.push(pEnd);
+            trackIndex = tracks.length - 1;
+          } else {
+            tracks[trackIndex] = pEnd;
+          }
+
+          project.trackIndex = trackIndex;
+        });
+
+        const trackCount = Math.max(1, tracks.length);
+        const laneHeight = Math.max(96, trackCount * 50 + 18);
+        lane.style.height = `${laneHeight}px`;
+
+        const header = document.getElementById(`bucketHeader-${bucket.id}`);
+        if (header) {
+          header.style.height = `${laneHeight}px`;
+        }
+
+        bucketProjects.forEach(project => {
+          const pStartMs = new Date(project.startDate).getTime();
+          const pEndMs = new Date(project.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+
+          const clampedStartMs = Math.max(viewStartMs, pStartMs);
+          const clampedEndMs = Math.min(viewEndMs, pEndMs);
+
+          const leftPct = ((clampedStartMs - viewStartMs) / totalDurationMs) * 100;
+          const widthPct = ((clampedEndMs - clampedStartMs) / totalDurationMs) * 100;
+
+          const card = document.createElement('div');
+          card.className = 'absolute rounded-lg px-3 py-1 gap-0.5 shadow-sm border border-black/10 text-white cursor-pointer hover:shadow-md hover:scale-[1.01] transition-all flex flex-col justify-center overflow-hidden group';
+          card.style.left = `${leftPct}%`;
+          card.style.width = `${Math.max(0.5, widthPct)}%`;
+          card.style.top = `${12 + project.trackIndex * 50}px`;
+          card.style.height = '42px';
+          card.style.backgroundColor = project.color || bucket.color;
+
+          const fullDates = `${formatDateShort(project.startDate)} - ${formatDateShort(project.endDate)}`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs truncate uppercase tracking-wider">${escapeHtml(project.title)}</span>
+              <i class="fa-solid fa-pen text-[10px] opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </div>
+            <span class="text-[10px] opacity-95 truncate leading-tight pb-[1px]">${fullDates}</span>
+          `;
+
+          card.onmouseenter = (e) => showHoverTooltip(e, project.title, fullDates);
+          card.onmousemove = (e) => moveHoverTooltip(e);
+          card.onmouseleave = hideHoverTooltip;
+          card.onclick = () => {
+            hideHoverTooltip();
+            openProjectModal(project);
+          };
+
+          lane.appendChild(card);
+        });
+      });
+    }
+
+    function renderMilestones(startDate) {
+      const lane = document.getElementById('lane-milestones');
+      lane.innerHTML = '';
+
+      const viewStartMs = startDate.getTime();
+      const viewEndMs = getTimelineDateRange().endDate.getTime() + (24 * 60 * 60 * 1000) - 1;
+      const totalDurationMs = viewEndMs - viewStartMs;
+
+      milestones.forEach(m => {
+        const mTime = new Date(m.date).getTime();
+
+        if (mTime >= viewStartMs && mTime <= viewEndMs) {
+          const leftPct = ((mTime - viewStartMs) / totalDurationMs) * 100;
+
+          const item = document.createElement('div');
+          item.className = 'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-indigo-900 text-white px-2.5 py-1 rounded-full shadow border border-indigo-400/30 cursor-pointer hover:scale-105 transition-all z-10 whitespace-nowrap text-xs font-semibold';
+          item.style.left = `${leftPct}%`;
+
+          item.innerHTML = `
+            <i class="fa-solid ${m.icon || 'fa-diamond'} text-amber-300"></i>
+            <span>${escapeHtml(m.title)}</span>
+          `;
+
+          item.onmouseenter = (e) => showHoverTooltip(e, m.title, formatDateShort(m.date));
+          item.onmousemove = (e) => moveHoverTooltip(e);
+          item.onmouseleave = hideHoverTooltip;
+          item.onclick = () => {
+            hideHoverTooltip();
+            openMilestoneModal(m);
+          };
+
+          lane.appendChild(item);
+        }
+      });
+    }
+
+    // --- SETTINGS & BUCKET MANAGEMENT ---
+    function openSettingsModal(initialTab = 'general') {
+      document.getElementById('settingsModal').classList.remove('hidden');
+      switchSettingsTab(initialTab);
+      renderBucketSettingsList();
+      updateThemeButtons();
+    }
+
+    function closeSettingsModal() {
+      resetBucketForm();
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function switchSettingsTab(tabName) {
+      document.querySelectorAll('.settings-tab').forEach(btn => {
+        const isActive = btn.dataset.settingsTab === tabName;
+        btn.classList.toggle('border-blue-600', isActive);
+        btn.classList.toggle('text-blue-600', isActive);
+        btn.classList.toggle('dark:text-blue-400', isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+        btn.classList.toggle('dark:text-slate-400', !isActive);
+      });
+
+      document.querySelectorAll('.settings-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `settingsTab-${tabName}`);
+      });
+    }
+
+    function resetBucketForm() {
+      document.getElementById('bucketEditId').value = '';
+      document.getElementById('bucketFormTitle').textContent = 'Nieuwe bucket toevoegen';
+      document.getElementById('bucketNameInput').value = '';
+      document.getElementById('bucketIconInput').value = 'fa-layer-group';
+      document.getElementById('bucketColorInput').value = '#0d9488';
+      document.getElementById('btnSaveBucket').textContent = 'Bucket Opslaan';
+      document.getElementById('btnCancelBucketEdit').classList.add('hidden');
+    }
+
+    function startEditBucket(bucketId) {
+      const bucket = buckets.find(b => b.id === bucketId);
+      if (!bucket) return;
+
+      document.getElementById('bucketEditId').value = bucket.id;
+      document.getElementById('bucketFormTitle').textContent = `Bucket bewerken: ${bucket.name}`;
+      document.getElementById('bucketNameInput').value = bucket.name;
+      document.getElementById('bucketIconInput').value = bucket.icon || 'fa-layer-group';
+      document.getElementById('bucketColorInput').value = bucket.color || '#0d9488';
+      document.getElementById('btnSaveBucket').textContent = 'Wijzigingen Opslaan';
+      document.getElementById('btnCancelBucketEdit').classList.remove('hidden');
+    }
+
+    function deleteBucket(bucketId) {
+      if (buckets.length <= 1) {
+        alert('Er moet minimaal één bucket overblijven.');
+        return;
+      }
+
+      const targetBucket = buckets.find(b => b.id !== bucketId);
+      const affectedProjects = projects.filter(p => p.bucket === bucketId).length;
+      const message = affectedProjects > 0
+        ? `Deze bucket bevat ${affectedProjects} project(en). Ze worden verplaatst naar "${targetBucket.name}". Doorgaan?`
+        : 'Weet je zeker dat je deze bucket wilt verwijderen?';
+
+      if (!confirm(message)) return;
+
+      projects.forEach(p => {
+        if (p.bucket === bucketId && targetBucket) {
+          p.bucket = targetBucket.id;
+        }
+      });
+
+      buckets = buckets.filter(b => b.id !== bucketId);
+      if (document.getElementById('bucketEditId').value === bucketId) {
+        resetBucketForm();
+      }
+
+      saveDataToStorage();
+      renderBucketSettingsList();
+      render();
+    }
+
+    function renderBucketSettingsList() {
+      const listEl = document.getElementById('bucketListContainer');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      buckets.forEach(bucket => {
+        const count = projects.filter(p => p.bucket === bucket.id).length;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900';
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 rounded-lg flex items-center justify-center text-white shrink-0 shadow-sm" style="background-color: ${bucket.color || '#0d9488'}">
+              <i class="fa-solid ${bucket.icon || 'fa-layer-group'}"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-800 dark:text-white truncate">${escapeHtml(bucket.name)}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">${count} project(en) · ${bucket.color}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-edit-bucket="${bucket.id}" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition">
+              <i class="fa-solid fa-pen mr-1"></i> Bewerken
+            </button>
+            <button type="button" data-delete-bucket="${bucket.id}" class="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg border border-rose-200 dark:border-rose-900/60 transition">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+
+        row.querySelector(`[data-edit-bucket="${bucket.id}"]`).onclick = () => startEditBucket(bucket.id);
+        row.querySelector(`[data-delete-bucket="${bucket.id}"]`).onclick = () => deleteBucket(bucket.id);
+        listEl.appendChild(row);
+      });
+    }
+
+    // --- PROJECT & MILESTONE MODALS ---
+    function openProjectModal(project = null) {
+      populateProjectBucketSelect();
+      const modal = document.getElementById('projectModal');
+      const form = document.getElementById('projectForm');
+      const titleEl = document.getElementById('projectModalTitle');
+      const btnDelete = document.getElementById('btnDeleteProject');
+
+      form.reset();
+
+      if (project) {
+        titleEl.textContent = 'Project Bewerken';
+        document.getElementById('projectId').value = project.id;
+        document.getElementById('projectTitle').value = project.title;
+        document.getElementById('projectBucket').value = project.bucket;
+        document.getElementById('projectStartDate').value = project.startDate;
+        document.getElementById('projectEndDate').value = project.endDate;
+        document.getElementById('projectColor').value = project.color || '#3b82f6';
+        btnDelete.classList.remove('hidden');
+      } else {
+        titleEl.textContent = 'Project Toevoegen';
+        document.getElementById('projectId').value = '';
+        if (buckets.length > 0) {
+          document.getElementById('projectBucket').value = buckets[0].id;
+        }
+        btnDelete.classList.add('hidden');
+
+        const todayStr = new Date().toISOString().split('T')[0];
+        const nextMonth = new Date();
+        nextMonth.setDate(nextMonth.getDate() + 30);
+        document.getElementById('projectStartDate').value = todayStr;
+        document.getElementById('projectEndDate').value = nextMonth.toISOString().split('T')[0];
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeProjectModal() {
+      document.getElementById('projectModal').classList.add('hidden');
+    }
+
+    function openMilestoneModal(milestone = null) {
+      const modal = document.getElementById('milestoneModal');
+      const form = document.getElementById('milestoneForm');
+      const titleEl = document.getElementById('milestoneModalTitle');
+      const btnDelete = document.getElementById('btnDeleteMilestone');
+
+      form.reset();
+
+      if (milestone) {
+        titleEl.textContent = 'Mijlpaal Bewerken';
+        document.getElementById('milestoneId').value = milestone.id;
+        document.getElementById('milestoneTitle').value = milestone.title;
+        document.getElementById('milestoneDate').value = milestone.date;
+        document.getElementById('milestoneIcon').value = milestone.icon || 'fa-diamond';
+        btnDelete.classList.remove('hidden');
+      } else {
+        titleEl.textContent = 'Mijlpaal Toevoegen';
+        document.getElementById('milestoneId').value = '';
+        btnDelete.classList.add('hidden');
+        document.getElementById('milestoneDate').value = new Date().toISOString().split('T')[0];
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeMilestoneModal() {
+      document.getElementById('milestoneModal').classList.add('hidden');
+    }
+
+    // --- EVENT LISTENERS ---
+    function setupEventListeners() {
+      document.getElementById('btnPrevQ').onclick = () => {
+        currentStartQuarter.quarter--;
+        if (currentStartQuarter.quarter < 1) {
+          currentStartQuarter.quarter = 4;
+          currentStartQuarter.year--;
+        }
+        render();
+      };
+
+      document.getElementById('btnNextQ').onclick = () => {
+        currentStartQuarter.quarter++;
+        if (currentStartQuarter.quarter > 4) {
+          currentStartQuarter.quarter = 1;
+          currentStartQuarter.year++;
+        }
+        render();
+      };
+
+      document.getElementById('btnResetDate').onclick = () => {
+        currentStartQuarter = getQuarterObject(new Date());
+        render();
+      };
+
+      // Project Form
+      document.getElementById('btnAddProject').onclick = () => openProjectModal();
+      document.getElementById('btnCloseProjectModal').onclick = closeProjectModal;
+      document.getElementById('btnCancelProject').onclick = closeProjectModal;
+
+      document.getElementById('projectForm').onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById('projectId').value;
+        const title = document.getElementById('projectTitle').value;
+        const bucket = document.getElementById('projectBucket').value;
+        const startDate = document.getElementById('projectStartDate').value;
+        const endDate = document.getElementById('projectEndDate').value;
+        const color = document.getElementById('projectColor').value;
+
+        if (new Date(startDate) > new Date(endDate)) {
+          alert('De begindatum kan niet na de einddatum liggen.');
+          return;
+        }
+
+        if (id) {
+          const index = projects.findIndex(p => p.id === id);
+          if (index !== -1) {
+            projects[index] = { id, title, bucket, startDate, endDate, color };
+          }
+        } else {
+          projects.push({ id: 'p_' + Date.now(), title, bucket, startDate, endDate, color });
+        }
+
+        saveDataToStorage();
+        closeProjectModal();
+        render();
+      };
+
+      document.getElementById('btnDeleteProject').onclick = () => {
+        const id = document.getElementById('projectId').value;
+        if (id) {
+          projects = projects.filter(p => p.id !== id);
+          saveDataToStorage();
+          closeProjectModal();
+          render();
+        }
+      };
+
+      // Milestone Form
+      document.getElementById('btnAddMilestone').onclick = () => openMilestoneModal();
+      document.getElementById('btnCloseMilestoneModal').onclick = closeMilestoneModal;
+      document.getElementById('btnCancelMilestone').onclick = closeMilestoneModal;
+
+      document.getElementById('milestoneForm').onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById('milestoneId').value;
+        const title = document.getElementById('milestoneTitle').value;
+        const date = document.getElementById('milestoneDate').value;
+        const icon = document.getElementById('milestoneIcon').value;
+
+        if (id) {
+          const index = milestones.findIndex(m => m.id === id);
+          if (index !== -1) {
+            milestones[index] = { id, title, date, icon };
+          }
+        } else {
+          milestones.push({ id: 'm_' + Date.now(), title, date, icon });
+        }
+
+        saveDataToStorage();
+        closeMilestoneModal();
+        render();
+      };
+
+      document.getElementById('btnDeleteMilestone').onclick = () => {
+        const id = document.getElementById('milestoneId').value;
+        if (id) {
+          milestones = milestones.filter(m => m.id !== id);
+          saveDataToStorage();
+          closeMilestoneModal();
+          render();
+        }
+      };
+
+      // Settings Modal
+      document.getElementById('btnOpenSettings').onclick = () => openSettingsModal('general');
+      document.getElementById('btnCloseSettingsModal').onclick = closeSettingsModal;
+
+      document.querySelectorAll('.settings-tab').forEach(btn => {
+        btn.onclick = () => switchSettingsTab(btn.dataset.settingsTab);
+      });
+
+      document.getElementById('btnThemeLight').onclick = () => applyTheme('light');
+      document.getElementById('btnThemeDark').onclick = () => applyTheme('dark');
+
+      // Bucket Form
+      document.getElementById('btnCancelBucketEdit').onclick = resetBucketForm;
+      document.getElementById('bucketForm').onsubmit = (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('bucketEditId').value;
+        const name = document.getElementById('bucketNameInput').value.trim();
+        const icon = document.getElementById('bucketIconInput').value;
+        const color = document.getElementById('bucketColorInput').value;
+
+        if (!name) return;
+
+        if (editId) {
+          const idx = buckets.findIndex(b => b.id === editId);
+          if (idx !== -1) {
+            buckets[idx] = { ...buckets[idx], name, icon, color };
+          }
+        } else {
+          const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'bucket';
+          const uniqueId = `${slug}_${Date.now()}`;
+          buckets.push({ id: uniqueId, name, icon, color });
+        }
+
+        saveDataToStorage();
+        resetBucketForm();
+        renderBucketSettingsList();
+        render();
+      };
+
+      // Backup Export / Import (in Settings)
+      document.getElementById('btnExportJSON').onclick = () => {
+        const payload = { buckets, projects, milestones, themeMode };
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `roadmap_backup_${new Date().toISOString().split('T')[0]}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+      };
+
+      document.getElementById('fileImportJSON').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            if (Array.isArray(parsed.projects) && Array.isArray(parsed.milestones)) {
+              projects = parsed.projects;
+              milestones = parsed.milestones;
+              if (Array.isArray(parsed.buckets) && parsed.buckets.length > 0) {
+                buckets = parsed.buckets;
+              }
+              if (parsed.themeMode === 'dark' || parsed.themeMode === 'light') {
+                themeMode = parsed.themeMode;
+                applyTheme(themeMode, false);
+              }
+              saveDataToStorage();
+              renderBucketSettingsList();
+              render();
+              alert('Backup succesvol hersteld.');
+            } else {
+              alert('Ongeldig back-up bestand.');
+            }
+          } catch {
+            alert('Fout bij inlezen van het bestand.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      };
+
+      // PNG Export
+      document.getElementById('btnExportPNG').onclick = exportRoadmapPNG;
+    }
+
+    // --- EXPORT FUNCTIONALITY (SCHONE PNG VIA CANVAS) ---
+    function exportRoadmapPNG() {
+      const { startDate, endDate, quarters } = getTimelineDateRange();
+      const viewStartMs = startDate.getTime();
+      const viewEndMs = endDate.getTime() + (24 * 60 * 60 * 1000) - 1;
+      const totalDurationMs = viewEndMs - viewStartMs;
+
+      const isDark = themeMode === 'dark';
+      const sidebarWidth = 220;
+      const headerHeight = 56;
+      const timelineWidth = 1440;
+      const milestoneRowHeight = 76;
+      const cardHeight = 44;
+      const trackStep = 52;
+      const lanePadding = 24;
+
+      const bucketLayouts = buckets.map(bucket => {
+        const items = projects
+          .filter(p => {
+            if (p.bucket !== bucket.id) return false;
+            const pStart = new Date(p.startDate).getTime();
+            const pEnd = new Date(p.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+            return pEnd >= viewStartMs && pStart <= viewEndMs;
+          })
+          .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
+          .map(p => ({ ...p }));
+
+        const tracks = [];
+        items.forEach(project => {
+          const pStart = new Date(project.startDate).getTime();
+          const pEnd = new Date(project.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+          let trackIndex = tracks.findIndex(endMs => endMs < pStart);
+          if (trackIndex === -1) {
+            trackIndex = tracks.length;
+            tracks.push(pEnd);
+          } else {
+            tracks[trackIndex] = pEnd;
+          }
+          project.trackIndex = trackIndex;
+        });
+
+        const height = Math.max(96, Math.max(1, tracks.length) * trackStep + lanePadding);
+        return { bucket, items, height };
+      });
+
+      const totalHeight =
+        headerHeight +
+        milestoneRowHeight +
+        bucketLayouts.reduce((sum, b) => sum + b.height, 0);
+
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = (sidebarWidth + timelineWidth) * scale;
+      canvas.height = totalHeight * scale;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+      ctx.fillRect(0, 0, sidebarWidth + timelineWidth, totalHeight);
+
+      ctx.fillStyle = isDark ? '#1e293b' : '#f8fafc';
+      ctx.fillRect(0, 0, sidebarWidth, headerHeight);
+      ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, sidebarWidth - 1, headerHeight - 1);
+
+      ctx.fillStyle = isDark ? '#e2e8f0' : '#475569';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('BUCKETS / CATEGORIEËN', 16, headerHeight / 2);
+
+      const qWidth = timelineWidth / quarters.length;
+      const monthWidth = timelineWidth / 12;
+
+      for (let m = 0; m < 12; m++) {
+        const x = sidebarWidth + m * monthWidth;
+        ctx.strokeStyle = (m % 3 === 2)
+          ? (isDark ? '#475569' : '#cbd5e1')
+          : (isDark ? '#1e293b' : '#f1f5f9');
+        ctx.beginPath();
+        ctx.moveTo(x, headerHeight);
+        ctx.lineTo(x, totalHeight);
+        ctx.stroke();
+      }
+
+      quarters.forEach((q, idx) => {
+        const x = sidebarWidth + idx * qWidth;
+        ctx.fillStyle = isDark ? '#1e293b' : '#f1f5f9';
+        ctx.fillRect(x, 0, qWidth, headerHeight);
+        ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
+        ctx.strokeRect(x + 0.5, 0.5, qWidth - 1, headerHeight - 1);
+
+        ctx.fillStyle = isDark ? '#f8fafc' : '#334155';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(`Q${q.quarter} ${q.year}`, x + qWidth / 2, 22);
+
+        ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        for (let m = 0; m < 3; m++) {
+          const mx = x + (m + 0.5) * (qWidth / 3);
+          ctx.fillText(`Maand ${m + 1}`, mx, 42);
+        }
+      });
+
+      ctx.textAlign = 'left';
+
+      let currentY = headerHeight;
+      ctx.fillStyle = '#4f46e5';
+      ctx.fillRect(0, currentY, sidebarWidth, milestoneRowHeight);
+      ctx.fillStyle = isDark ? '#111827' : '#f8fafc';
+      ctx.fillRect(sidebarWidth, currentY, timelineWidth, milestoneRowHeight);
+      ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
+      ctx.strokeRect(0.5, currentY + 0.5, sidebarWidth + timelineWidth - 1, milestoneRowHeight - 1);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('MILESTONES', 16, currentY + milestoneRowHeight / 2);
+
+      milestones.forEach(m => {
+        const mTime = new Date(m.date).getTime();
+        if (mTime >= viewStartMs && mTime <= viewEndMs) {
+          const x = sidebarWidth + ((mTime - viewStartMs) / totalDurationMs) * timelineWidth;
+          const label = `${m.title} (${formatDateShort(m.date)})`;
+          ctx.font = 'bold 11px Inter, sans-serif';
+          const textW = ctx.measureText(label).width;
+          const pillW = Math.max(80, textW + 24);
+          const pillX = Math.max(sidebarWidth + 8, Math.min(sidebarWidth + timelineWidth - pillW - 8, x - pillW / 2));
+          const pillY = currentY + (milestoneRowHeight - 28) / 2;
+
+          ctx.fillStyle = '#312e81';
+          ctx.beginPath();
+          ctx.roundRect(pillX, pillY, pillW, 28, 14);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(label, pillX + 12, pillY + 14);
+        }
+      });
+
+      currentY += milestoneRowHeight;
+
+      bucketLayouts.forEach(({ bucket, items, height }) => {
+        ctx.fillStyle = bucket.color || '#0d9488';
+        ctx.fillRect(0, currentY, sidebarWidth, height);
+
+        ctx.strokeStyle = isDark ? '#334155' : '#e2e8f0';
+        ctx.strokeRect(0.5, currentY + 0.5, sidebarWidth + timelineWidth - 1, height - 0.5);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bucket.name.toUpperCase(), 16, currentY + height / 2);
+
+        items.forEach(project => {
+          const pStartMs = new Date(project.startDate).getTime();
+          const pEndMs = new Date(project.endDate).getTime() + (24 * 60 * 60 * 1000) - 1;
+          const clampedStartMs = Math.max(viewStartMs, pStartMs);
+          const clampedEndMs = Math.min(viewEndMs, pEndMs);
+
+          const x = sidebarWidth + ((clampedStartMs - viewStartMs) / totalDurationMs) * timelineWidth;
+          const w = Math.max(12, ((clampedEndMs - clampedStartMs) / totalDurationMs) * timelineWidth);
+          const y = currentY + 12 + project.trackIndex * trackStep;
+
+          ctx.fillStyle = project.color || bucket.color || '#0d9488';
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, cardHeight, 8);
+          ctx.fill();
+
+          const innerLeft = x + 10;
+          const maxTextWidth = Math.max(0, w - 20);
+
+          if (maxTextWidth > 18) {
+            ctx.fillStyle = '#ffffff';
+            ctx.textBaseline = 'top';
+
+            ctx.font = 'bold 11px Inter, sans-serif';
+            const titleText = fitTextToWidth(ctx, project.title.toUpperCase(), maxTextWidth);
+            ctx.fillText(titleText, innerLeft, y + 7);
+
+            ctx.font = '10.5px Inter, sans-serif';
+            const dateText = fitTextToWidth(ctx, `${formatDateShort(project.startDate)} - ${formatDateShort(project.endDate)}`, maxTextWidth);
+            ctx.fillText(dateText, innerLeft, y + 23);
+          }
+        });
+
+        currentY += height;
+      });
+
+      const today = new Date();
+      if (today >= startDate && today <= endDate) {
+        const todayX = sidebarWidth + ((today - startDate) / (1000 * 60 * 60 * 24)) / totalDaysSafe(startDate, endDate) * timelineWidth;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(todayX, headerHeight);
+        ctx.lineTo(todayX, totalHeight);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(todayX - 22, headerHeight - 16, 44, 15);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VANDAAG', todayX, headerHeight - 8.5);
+        ctx.textAlign = 'left';
+      }
+
+      const link = document.createElement('a');
+      link.download = `roadmap_${new Date().toISOString().split('T')[0]}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function totalDaysSafe(startDate, endDate) {
+      return Math.max(1, Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1);
+    }
+
+    function fitTextToWidth(ctx, text, maxWidth) {
+      if (ctx.measureText(text).width <= maxWidth) return text;
+      let trimmed = text;
+      while (trimmed.length > 1 && ctx.measureText(trimmed + '…').width > maxWidth) {
+        trimmed = trimmed.slice(0, -1);
+      }
+      return trimmed.length > 1 ? trimmed + '…' : '';
+    }
+
+    // --- UTILS & TOOLTIP ---
+    function formatDateShort(dateStr) {
+      const d = new Date(dateStr);
+      const months = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
+      return `${d.getDate()} ${months[d.getMonth()]}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function showHoverTooltip(e, title, datesText = '') {
+      const tooltip = document.getElementById('hoverTooltip');
+      const titleEl = document.getElementById('hoverTooltipTitle');
+      const datesEl = document.getElementById('hoverTooltipDates');
+      if (!tooltip || !titleEl || !datesEl) return;
+
+      titleEl.textContent = title;
+      datesEl.textContent = datesText;
+      datesEl.style.display = datesText ? 'block' : 'none';
+
+      tooltip.classList.remove('hidden');
+      moveHoverTooltip(e);
+    }
+
+    function moveHoverTooltip(e) {
+      const tooltip = document.getElementById('hoverTooltip');
+      if (!tooltip || tooltip.classList.contains('hidden')) return;
+
+      const offset = 14;
+      const rect = tooltip.getBoundingClientRect();
+      let left = e.clientX + offset;
+      let top = e.clientY + offset;
+
+      if (left + rect.width > window.innerWidth - 12) {
+        left = e.clientX - rect.width - offset;
+      }
+      if (top + rect.height > window.innerHeight - 12) {
+        top = e.clientY - rect.height - offset;
+      }
+
+      tooltip.style.left = `${Math.max(12, left)}px`;
+      tooltip.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function hideHoverTooltip() {
+      const tooltip = document.getElementById('hoverTooltip');
+      if (tooltip) tooltip.classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
